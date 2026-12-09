@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f5efe6" />
+  <title>MI Armario</title>
+  <style>
+    :root{
+      --bg:#f5efe6;--card:#fffdf9;--soft:#ede3d5;--ink:#2b1e19;--muted:#736157;
+      --choco:#3b231c;--terra:#b95c38;--olive:#6e6d56;--line:#e3d6c6;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:84px}
+    #bgLayer{position:fixed;inset:0;background-size:cover;background-position:center;z-index:-2}
+    #bgVeil{position:fixed;inset:0;background:rgba(245,239,230,.82);z-index:-1}
+    header{position:sticky;top:0;z-index:10;background:rgba(245,239,230,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .brand h1{margin:0;font-family:Georgia,serif;font-size:22px;font-weight:700}
+    .weatherPill{font-size:13px;background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:999px;white-space:nowrap}
+    main{max-width:680px;margin:0 auto;padding:14px}
+    .tab{display:none}.tab.active{display:block}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(43,30,25,.04)}
+    h2{margin:0 0 10px;font-size:17px}h3{margin:0 0 8px;font-size:15px}
+    .muted{color:var(--muted);font-size:13px}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    button,select,input{font:inherit;color:var(--ink)}
+    button{min-height:44px;padding:8px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+    button.primary{background:var(--terra);color:#fff;border-color:var(--terra)}
+    button.choco{background:var(--choco);color:#fff;border-color:var(--choco)}
+    button.chip{min-height:40px;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+    button.chip.active{background:var(--terra);color:#fff;border-color:var(--terra)}
+    input,select{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;width:100%}
+    .field{margin-bottom:10px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .itemCard{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+    .itemImg{width:100%;aspect-ratio:1/1;object-fit:contain;background:repeating-conic-gradient(#f5efe6 0% 25%,#efe7db 0% 50%) 50%/16px 16px}
+    .itemBody{padding:9px;display:flex;flex-direction:column;gap:5px}
+    .badges{display:flex;flex-wrap:wrap;gap:4px}
+    .badge{font-size:11px;padding:3px 7px;border-radius:999px;background:var(--soft)}
+    .badge.accent{background:#f5ddd3;color:#7e3318}
+    .lookPieces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+    .pieceBox{border:1px solid var(--line);border-radius:14px;padding:6px;background:#fff;text-align:center}
+    .pieceBox img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:10px}
+    .pieceBox span{display:block;font-size:11px;margin-top:4px;line-height:1.2}
+    .makeupBox{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:8px}
+    nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:rgba(255,253,249,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+    nav button{border:0;background:transparent;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+    nav button.active{color:var(--terra);font-weight:700}
+    .modalBack{position:fixed;inset:0;background:rgba(43,30,25,.45);display:none;align-items:flex-end;justify-content:center;z-index:30;padding:10px}
+    .modalBack.open{display:flex}
+    .modal{background:var(--card);border-radius:20px;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:16px}
+    .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--choco);color:#fff;padding:10px 14px;border-radius:999px;font-size:13px;display:none;z-index:40}
+    .toast.show{display:block}
+  </style>
+</head>
+<body>
+  <div id="bgLayer"></div>
+  <div id="bgVeil"></div>
+
+  <header>
+    <div class="brand">
+      <svg id="brandSvg" width="38" height="38" viewBox="0 0 120 120" aria-hidden="true">
+        <rect width="120" height="120" rx="26" fill="#f5efe6"/>
+        <path d="M40 52 C38 18, 76 16, 80 48" fill="none" stroke="#b95c38" stroke-width="9" stroke-linecap="round"/>
+        <rect x="44" y="42" width="54" height="54" rx="14" transform="rotate(-7 71 69)" fill="#6e6d56"/>
+        <rect x="42" y="38" width="52" height="50" rx="14" transform="rotate(-5 68 63)" fill="#b95c38"/>
+        <rect x="20" y="46" width="56" height="52" rx="14" transform="rotate(8 48 72)" fill="#3b231c"/>
+        <text x="58" y="40" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="18" fill="#2b1e19">MI</text>
+      </svg>
+      <h1>MI Armario</h1>
+    </div>
+    <div class="weatherPill" id="weatherPill">Sin clima</div>
+  </header>
+
+  <main>
+    <section id="tab-look" class="tab active">
+      <div class="card">
+        <div class="row" id="occasionRow"></div>
+        <div class="grid2" style="margin-top:10px">
+          <div class="field"><label>Fijar una prenda</label><select id="pinItemSelect"></select></div>
+          <div class="field"><label>Detalle (joya / pañuelo / gorra)</label>
+            <select id="extraModeSelect"><option value="optional">Opcional</option><option value="always">Siempre</option></select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Idea / receta</label><select id="recipeSelect"></select></div>
+          <div class="field"><label>Clima rápido</label>
+            <div class="row">
+              <button type="button" id="gpsBtn" style="flex:1">Ubicación</button>
+              <button type="button" id="cityBtn" style="flex:1">Ciudad</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="primary" id="genLooksBtn" style="width:100%">Sacar 3 looks</button>
+      </div>
+      <div id="looksContainer"></div>
+    </section>
+
+    <section id="tab-armario" class="tab">
+      <div class="card">
+        <h2>Subir por cajón</h2>
+        <div class="row" id="drawerPicker"></div>
+        <div class="row" id="subdrawerPicker" style="margin-top:8px"></div>
+        <div id="uploadBox" style="margin-top:10px">
+          <div class="muted" id="selectedSubLabel" style="margin-bottom:8px"></div>
+          <input type="file" id="photoInput" accept="image/*" />
+          <div class="grid2" style="margin-top:8px">
+            <div class="field"><label>Color</label>
+              <select id="autoAccent"><option value="neutro">Neutro</option><option value="acento">Golpe de color</option></select>
+            </div>
+            <div class="field"><label>Tono</label>
+              <select id="autoTone"><option value="comodin">Comodín</option><option value="calido">Cálido</option><option value="frio">Frío</option></select>
+            </div>
+          </div>
+          <button type="button" class="primary" id="saveItemBtn" style="width:100%">Guardar prenda</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h2 style="margin:0">Tu ropa (<span id="itemCount">0</span>)</h2>
+          <button type="button" class="chip" id="unusedFilterBtn">0 usos</button>
+        </div>
+        <div class="row" id="closetFilterRow" style="margin-bottom:10px"></div>
+        <div class="grid2" id="closetGrid"></div>
+      </div>
+    </section>
+
+    <section id="tab-ideas" class="tab">
+      <div class="card">
+        <h2>Añadir idea nueva</h2>
+        <div class="field"><label>Nombre</label><input id="recName" placeholder="Ej. Falda midi + punto" /></div>
+        <div class="field"><label>Enlace opcional</label><input id="recUrl" type="url" placeholder="https://..." /></div>
+        <div class="grid3">
+          <div class="field"><label>Abajo</label>
+            <select id="recBottom">
+              <option value="any">Cualquiera</option><option value="ancho">Pantalón ancho</option>
+              <option value="recto">Recto / vestir</option><option value="falda">Falda</option><option value="vestido">Vestido / mono</option>
+            </select>
+          </div>
+          <div class="field"><label>Abrigo</label>
+            <select id="recOuter">
+              <option value="auto">Según clima</option><option value="largo">Abrigo largo</option>
+              <option value="si">Con chaqueta</option><option value="no">Sin abrigo</option>
+            </select>
+          </div>
+          <div class="field"><label>Color</label>
+            <select id="recColor"><option value="neutro">Todo neutro</option><option value="acento">Golpe de color</option></select>
+          </div>
+        </div>
+        <div class="field"><label>Clima</label>
+          <select id="recWeather">
+            <option value="any">Cualquiera</option><option value="calor">Calor</option>
+            <option value="entretiempo">Entretiempo</option><option value="frio">Frío</option><option value="lluvia">Lluvia</option>
+          </select>
+        </div>
+        <button type="button" class="primary" id="addRecipeBtn" style="width:100%">Guardar idea</button>
+      </div>
+
+      <div class="card">
+        <h2>Ideas guardadas</h2>
+        <div id="recipesList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Maleta de escapada</h2>
+        <div class="grid3">
+          <div class="field"><label>Días</label><input id="packDays" type="number" min="2" max="5" value="3" /></div>
+          <div class="field"><label>Clima</label>
+            <select id="packWeather">
+              <option value="entretiempo">Entretiempo</option><option value="calor">Calor</option>
+              <option value="frio">Frío</option><option value="lluvia">Lluvia</option>
+            </select>
+          </div>
+          <div class="field"><label>Ocasión</label>
+            <select id="packOcc">
+              <option value="diario">Diario</option><option value="trabajo">Trabajo</option>
+              <option value="arreglado">Arreglado</option><option value="evento">Evento / gala</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="choco" id="packBtn" style="width:100%">Montar lista</button>
+        <div id="packResult" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Favoritos</h2>
+        <div id="favsList"></div>
+      </div>
+    </section>
+
+    <section id="tab-perfil" class="tab">
+      <div class="card">
+        <h2>Asesoría personal</h2>
+        <div class="field">
+          <label>Colorimetría (12 estaciones · prioriza sin prohibir)</label>
+          <select id="seasonSelect"></select>
+        </div>
+        <div class="field">
+          <label>Objetivo de proporciones</label>
+          <select id="goalSelect">
+            <option value="libre">Sin reglas (a mi aire)</option>
+            <option value="cintura">Marcar cintura</option>
+            <option value="pierna">Alargar pierna</option>
+            <option value="arriba">Dar aire arriba</option>
+            <option value="abajo">Dar peso abajo</option>
+          </select>
+        </div>
+        <div class="muted" id="seasonGuide"></div>
+      </div>
+
+      <div class="card">
+        <h2>Foto de fondo</h2>
+        <input type="file" id="bgInput" accept="image/*" />
+        <div class="row" style="margin-top:8px">
+          <button type="button" id="clearBgBtn">Quitar foto de fondo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Copia de seguridad</h2>
+        <div class="row">
+          <button type="button" class="choco" id="exportBtn" style="flex:1">Guardar copia</button>
+          <button type="button" id="importBtn" style="flex:1">Cargar copia</button>
+          <input type="file" id="importInput" accept="application/json" style="display:none" />
+        </div>
+        <p class="muted" style="margin:8px 0 0">Todo se guarda en este aparato. Si pasas el enlace a una amiga, ella empieza vacía.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button type="button" class="active" data-tab="look">Look</button>
+    <button type="button" data-tab="armario">Armario</button>
+    <button type="button" data-tab="ideas">Ideas</button>
+    <button type="button" data-tab="perfil">Perfil</button>
+  </nav>
+
+  <div class="modalBack" id="modalBack"><div class="modal" id="modalBody"></div></div>
+  <div class="toast" id="toast"></div>
+    <script>
+    const OCCASIONS = [
+      { id: 'diario', label: 'Diario' },
+      { id: 'trabajo', label: 'Trabajo' },
+      { id: 'arreglado', label: 'Arreglado' },
+      { id: 'evento', label: 'Evento / gala' }
+    ];
+
+    const SEASONS = [
+      { id: 'none', label: 'Sin definir', temp: 'comodin', note: 'Neutros y acentos a tu gusto.' },
+      { id: 'primavera_clara', label: 'Primavera clara', temp: 'calido', note: 'Marfil, arena, melocotón y coral suave.' },
+      { id: 'primavera_calida', label: 'Primavera cálida', temp: 'calido', note: 'Crema, camel claro, verde hoja y coral.' },
+      { id: 'primavera_brillante', label: 'Primavera brillante', temp: 'calido', note: 'Marfil, azul vivo, turquesa y rojo cálido.' },
+      { id: 'verano_claro', label: 'Verano claro', temp: 'frio', note: 'Blanco roto frío, gris perla, rosa empolvado y lavanda.' },
+      { id: 'verano_frio', label: 'Verano frío', temp: 'frio', note: 'Gris medio, marino suave, frambuesa y azul acero.' },
+      { id: 'verano_suave', label: 'Verano suave', temp: 'frio', note: 'Topo frío, gris piedra, malva y salvia.' },
+      { id: 'otono_suave', label: 'Otoño suave', temp: 'calido', note: 'Avena, caqui, oliva suave y terracota apagada.' },
+      { id: 'otono_calido', label: 'Otoño cálido', temp: 'calido', note: 'Chocolate, camel, oliva y mostaza o teja.' },
+      { id: 'otono_profundo', label: 'Otoño profundo', temp: 'calido', note: 'Espresso, crudo cálido, bosque y burdeos cálido.' },
+      { id: 'invierno_profundo', label: 'Invierno profundo', temp: 'frio', note: 'Negro, blanco puro, pino y burdeos frío.' },
+      { id: 'invierno_frio', label: 'Invierno frío', temp: 'frio', note: 'Negro, gris hielo, rojo puro y fucsia.' },
+      { id: 'invierno_brillante', label: 'Invierno brillante', temp: 'frio', note: 'Blanco óptico, negro, cobalto y magenta.' }
+    ];
+
+    const DRAWERS = [
+      { id: 'jerseis', label: 'Jerséis', subs: [
+        { id: 'fino_amplio', label: 'Fino amplio', role: 'top', fit: 'amplio', w: ['entretiempo'], occ: ['diario','trabajo'] },
+        { id: 'fino_entallado', label: 'Fino entallado', role: 'top', fit: 'entallado', w: ['entretiempo','frio'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'grueso_amplio', label: 'Grueso amplio', role: 'top', fit: 'amplio', w: ['frio'], occ: ['diario','trabajo'] },
+        { id: 'grueso_entallado', label: 'Grueso entallado', role: 'top', fit: 'entallado', w: ['frio'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'cardigan', label: 'Cárdigan', role: 'top', fit: 'amplio', w: ['entretiempo','frio'], occ: ['diario','trabajo'] }
+      ]},
+      { id: 'arriba', label: 'Camisetas y blusas', subs: [
+        { id: 'camiseta_basica', label: 'Camiseta básica', role: 'top', fit: 'normal', w: ['calor','entretiempo'], occ: ['diario','trabajo'] },
+        { id: 'camiseta_arreglada', label: 'Camiseta arreglada', role: 'top', fit: 'entallado', w: ['calor','entretiempo'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'camisa', label: 'Camisa', role: 'top', fit: 'amplio', w: ['calor','entretiempo'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'blusa', label: 'Blusa', role: 'top', fit: 'normal', w: ['calor','entretiempo'], occ: ['trabajo','arreglado','evento'] },
+        { id: 'top', label: 'Top', role: 'top', fit: 'entallado', w: ['calor','entretiempo'], occ: ['arreglado','evento'] }
+      ]},
+      { id: 'pantalones', label: 'Pantalones', subs: [
+        { id: 'ancho_fluido', label: 'Ancho fluido', role: 'bottom', cut: 'ancho', w: ['calor','entretiempo','frio'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'ancho_pinza', label: 'Ancho pinza', role: 'bottom', cut: 'ancho', w: ['entretiempo','frio'], occ: ['trabajo','arreglado','evento'] },
+        { id: 'vaquero_ancho', label: 'Vaquero ancho', role: 'bottom', cut: 'ancho', w: ['entretiempo','frio','lluvia'], occ: ['diario','trabajo'] },
+        { id: 'vaquero_recto', label: 'Vaquero recto', role: 'bottom', cut: 'recto', w: ['entretiempo','frio','lluvia'], occ: ['diario','trabajo'] },
+        { id: 'vestir', label: 'Vestir', role: 'bottom', cut: 'recto', w: ['entretiempo','frio'], occ: ['trabajo','arreglado','evento'] },
+        { id: 'corto', label: 'Corto / bermuda', role: 'bottom', cut: 'recto', w: ['calor'], occ: ['diario'] }
+      ]},
+      { id: 'faldas', label: 'Faldas', subs: [
+        { id: 'mini', label: 'Mini', role: 'bottom', cut: 'falda', w: ['calor','entretiempo'], occ: ['diario','arreglado'] },
+        { id: 'midi_fluida', label: 'Midi fluida', role: 'bottom', cut: 'falda', w: ['calor','entretiempo','frio'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'midi_recta', label: 'Midi recta', role: 'bottom', cut: 'falda', w: ['entretiempo','frio'], occ: ['trabajo','arreglado','evento'] },
+        { id: 'larga', label: 'Larga', role: 'bottom', cut: 'falda', w: ['calor','entretiempo'], occ: ['diario','arreglado','evento'] }
+      ]},
+      { id: 'vestidos', label: 'Vestidos y monos', subs: [
+        { id: 'vestido_diario', label: 'Vestido diario', role: 'onepiece', cut: 'vestido', w: ['calor','entretiempo'], occ: ['diario','trabajo'] },
+        { id: 'vestido_arreglado', label: 'Vestido arreglado', role: 'onepiece', cut: 'vestido', w: ['calor','entretiempo','frio'], occ: ['arreglado','trabajo'] },
+        { id: 'vestido_evento', label: 'Vestido evento/gala', role: 'onepiece', cut: 'vestido', w: ['calor','entretiempo','frio'], occ: ['evento'] },
+        { id: 'mono_diario', label: 'Mono diario', role: 'onepiece', cut: 'vestido', w: ['calor','entretiempo'], occ: ['diario','arreglado'] },
+        { id: 'mono_evento', label: 'Mono evento/gala', role: 'onepiece', cut: 'vestido', w: ['calor','entretiempo','frio'], occ: ['evento','arreglado'] }
+      ]},
+      { id: 'chaquetas', label: 'Chaquetas', subs: [
+        { id: 'abrigo_largo', label: 'Abrigo largo', role: 'outer', style: 'largo', w: ['frio','lluvia'], occ: ['diario','trabajo','arreglado','evento'] },
+        { id: 'plumas', label: 'Plumas / parka', role: 'outer', style: 'invierno', w: ['frio','lluvia'], occ: ['diario'] },
+        { id: 'entretiempo', label: 'Entretiempo / gabardina', role: 'outer', style: 'entretiempo', w: ['entretiempo','lluvia'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'blazer', label: 'Blazer', role: 'outer', style: 'blazer', w: ['entretiempo','frio'], occ: ['trabajo','arreglado','evento'] },
+        { id: 'informal', label: 'Chaqueta informal', role: 'outer', style: 'informal', w: ['entretiempo','frio'], occ: ['diario'] },
+        { id: 'piel', label: 'Piel / efecto piel', role: 'outer', style: 'piel', w: ['entretiempo','frio'], occ: ['diario','arreglado'] },
+        { id: 'lluvia', label: 'Lluvia', role: 'outer', style: 'lluvia', w: ['lluvia','entretiempo'], occ: ['diario','trabajo'] }
+      ]},
+      { id: 'calzado', label: 'Calzado', subs: [
+        { id: 'deportiva', label: 'Deportiva', role: 'shoes', w: ['calor','entretiempo','frio'], occ: ['diario'] },
+        { id: 'plano', label: 'Plano / mocasín', role: 'shoes', w: ['calor','entretiempo','frio'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'bota', label: 'Bota / botín', role: 'shoes', w: ['entretiempo','frio','lluvia'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'sandalia_plana', label: 'Sandalia plana', role: 'shoes', w: ['calor'], occ: ['diario'] },
+        { id: 'sandalia_tacon', label: 'Sandalia tacón', role: 'shoes', w: ['calor','entretiempo'], occ: ['arreglado','evento'] },
+        { id: 'salon', label: 'Salón / fiesta', role: 'shoes', w: ['entretiempo','frio'], occ: ['trabajo','arreglado','evento'] }
+      ]},
+      { id: 'bolsos', label: 'Bolsos', subs: [
+        { id: 'bolso_diario', label: 'Bolso diario', role: 'bag', w: ['calor','entretiempo','frio','lluvia'], occ: ['diario','trabajo'] },
+        { id: 'bandolera', label: 'Bandolera / tote', role: 'bag', w: ['calor','entretiempo','frio','lluvia'], occ: ['diario','trabajo'] },
+        { id: 'bolso_fiesta', label: 'Bolso fiesta', role: 'bag', w: ['calor','entretiempo','frio','lluvia'], occ: ['arreglado','evento'] }
+      ]},
+      { id: 'joyas', label: 'Joyas', subs: [
+        { id: 'aros', label: 'Aros', role: 'extra', w: ['calor','entretiempo','frio','lluvia'], occ: ['diario','trabajo','arreglado','evento'] },
+        { id: 'pendientes_color', label: 'Pendientes color / largos', role: 'extra', defaultAccent: 'acento', w: ['calor','entretiempo','frio','lluvia'], occ: ['diario','arreglado','evento'] },
+        { id: 'pendientes_peq', label: 'Pendientes pequeños', role: 'extra', w: ['calor','entretiempo','frio','lluvia'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'collar', label: 'Collar', role: 'extra', w: ['calor','entretiempo','frio','lluvia'], occ: ['diario','trabajo','arreglado','evento'] },
+        { id: 'pulsera', label: 'Pulsera / anillo', role: 'extra', w: ['calor','entretiempo','frio','lluvia'], occ: ['diario','trabajo','arreglado','evento'] }
+      ]},
+      { id: 'panuelos', label: 'Pañuelos y gorras', subs: [
+        { id: 'panuelo', label: 'Pañuelo', role: 'extra', w: ['entretiempo','frio'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'bufanda', label: 'Bufanda', role: 'extra', w: ['frio','lluvia'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'gorra', label: 'Gorra', role: 'extra', w: ['calor','entretiempo'], occ: ['diario'] },
+        { id: 'gorro', label: 'Gorro frío', role: 'extra', w: ['frio','lluvia'], occ: ['diario'] }
+      ]},
+      { id: 'otros', label: 'Otros', subs: [
+        { id: 'cinturon', label: 'Cinturón', role: 'extra', w: ['calor','entretiempo','frio','lluvia'], occ: ['diario','trabajo','arreglado'] },
+        { id: 'gafas', label: 'Gafas de sol', role: 'extra', w: ['calor','entretiempo'], occ: ['diario','arreglado'] }
+      ]}
+    ];
+
+        const DEFAULT_RECIPES = [
+      { id: 'r_ancho_punto', name: 'Ancho + punto', url: '', bottom: 'ancho', outer: 'auto', color: 'neutro', weather: 'any' },
+      { id: 'r_golpe', name: 'Neutro + golpe de color', url: '', bottom: 'any', outer: 'auto', color: 'acento', weather: 'any' },
+      { id: 'r_abrigo', name: 'Abrigo largo pulido', url: '', bottom: 'any', outer: 'largo', color: 'neutro', weather: 'frio' }
+    ];
+
+    let db;
+    let state = {
+      items: [], recipes: [...DEFAULT_RECIPES], favs: [], history: [],
+      profile: { season: 'none', goal: 'libre', city: '', lat: null, lon: null, bgData: '' },
+      weather: { temp: 18, rain: false, bucket: 'entretiempo', text: '18 °C · Entretiempo' }
+    };
+    let ui = { occasion: 'diario', drawer: DRAWERS[0].id, sub: DRAWERS[0].subs[0].id, closetFilter: 'all', unusedOnly: false, pendingPhoto: '', looks: [] };
+
+    const g = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const toast = msg => {
+      const el = g('toast'); el.textContent = msg; el.classList.add('show');
+      clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
+    };
+    const openDB = () => new Promise((res, rej) => {
+      const req = indexedDB.open('mi_armario_db_v1', 1);
+      req.onupgradeneeded = e => e.target.result.createObjectStore('kv');
+      req.onsuccess = e => { db = e.target.result; res(); };
+      req.onerror = rej;
+    });
+    const saveState = () => new Promise(res => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(state, 'app');
+      tx.oncomplete = res;
+    });
+    const loadState = () => new Promise(res => {
+      const tx = db.transaction('kv', 'readonly');
+      const req = tx.objectStore('kv').get('app');
+      req.onsuccess = () => {
+        if (req.result) {
+          state = { ...state, ...req.result };
+          if (!state.recipes || !state.recipes.length) state.recipes = [...DEFAULT_RECIPES];
+        }
+        res();
+      };
+    });
+
+    function setupIcon() {
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(g('brandSvg').outerHTML);
+      const l = document.createElement('link'); l.rel = 'icon'; l.href = iconUrl; document.head.appendChild(l);
+      const manifest = { name: 'MI Armario', short_name: 'MI Armario', display: 'standalone', background_color: '#f5efe6', theme_color: '#f5efe6', start_url: './', icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }] };
+      const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest)); document.head.appendChild(m);
+    }
+
+    function findSub(dId, sId) {
+      const d = DRAWERS.find(x => x.id === dId) || DRAWERS[0];
+      const s = d.subs.find(x => x.id === sId) || d.subs[0];
+      return { d, s };
+    }
+
+    function compressAndSample(file, maxSide = 900) {
+      return new Promise((res, rej) => {
+        const img = new Image(), url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const sc = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+          const px = ctx.getImageData(Math.floor(w * .3), Math.floor(h * .3), Math.max(1, Math.floor(w * .4)), Math.max(1, Math.floor(h * .4))).data;
+          let r = 0, gr = 0, b = 0, sat = 0, n = 0;
+          for (let i = 0; i < px.length; i += 16) {
+            if (px[i + 3] < 200) continue;
+            const pr = px[i], pg = px[i + 1], pb = px[i + 2], mx = Math.max(pr, pg, pb), mn = Math.min(pr, pg, pb);
+            sat += mx ? (mx - mn) / mx : 0; r += pr; gr += pg; b += pb; n++;
+          }
+          if (n) { r /= n; gr /= n; b /= n; sat /= n; }
+          const accent = sat > 0.30 ? 'acento' : 'neutro';
+          let tone = 'comodin';
+          if (Math.abs(r - b) >= 14 && sat > 0.14) tone = r > b ? 'calido' : 'frio';
+          const dataUrl = file.type === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.76);
+          res({ dataUrl, accent, tone });
+        };
+        img.onerror = rej; img.src = url;
+      });
+    }
+
+    const bucketOf = (t, rain) => rain ? 'lluvia' : t >= 24 ? 'calor' : t <= 14 ? 'frio' : 'entretiempo';
+
+    async function fetchWeather(lat, lon, label) {
+      try {
+        const r = await fetch('https://open-meteo.com' + lat + '&longitude=' + lon + '&current=temperature_2m,precipitation&timezone=auto');
+        const j = await r.json();
+        const temp = Math.round(j.current.temperature_2m), rain = (j.current.precipitation || 0) > 0.2;
+        state.weather = { temp, rain, bucket: bucketOf(temp, rain), text: (label ? label + ' · ' : '') + temp + ' °C' + (rain ? ' · Lluvia' : '') };
+        state.profile.lat = lat; state.profile.lon = lon;
+        await saveState(); renderHeader(); generateLooks();
+      } catch { toast('No pude leer el tiempo'); }
+    }
+
+    async function askCity() {
+      const city = prompt('Escribe tu ciudad', state.profile.city || '');
+      if (!city) return;
+      try {
+        const r = await fetch('https://open-meteo.com' + encodeURIComponent(city) + '&count=1&language=es');
+        const j = await r.json();
+        if (!j.results || !j.results.length) return toast('Ciudad no encontrada');
+        state.profile.city = j.results[0].name;
+        await fetchWeather(j.results[0].latitude, j.results[0].longitude, j.results[0].name);
+      } catch { toast('Error buscando ciudad'); }
+    }
+
+    function askGps() {
+      if (!navigator.geolocation) return askCity();
+      navigator.geolocation.getCurrentPosition(
+        p => fetchWeather(p.coords.latitude, p.coords.longitude, 'Aquí'),
+        () => { toast('Sin permiso, escribe ciudad'); askCity(); },
+        { timeout: 8000 }
+      );
+    }
+
+    function makeupTip(hasAccent) {
+      const s = SEASONS.find(x => x.id === state.profile.season) || SEASONS[0];
+      if (hasAccent) {
+        if (s.temp === 'calido') return 'Maquillaje: piel natural, máscara marrón y labio neutro cálido.';
+        if (s.temp === 'frio') return 'Maquillaje: piel limpia, mejilla suave y labio rosa neutro.';
+        return 'Maquillaje: piel y pestañas limpias; labio discreto para equilibrar.';
+      }
+      if (ui.occasion === 'evento') {
+        if (s.temp === 'calido') return 'Maquillaje: piel luminosa, bronce suave y foco en labio teja u ojo cálido.';
+        if (s.temp === 'frio') return 'Maquillaje: piel pulida, delineado fino y labio frambuesa o rojo frío.';
+        return 'Maquillaje: elige un solo foco (labio u ojo) y deja el resto limpio.';
+      }
+      if (s.temp === 'calido') return 'Maquillaje: piel jugosa, colorete terracota y bálsamo tostado.';
+      if (s.temp === 'frio') return 'Maquillaje: rubor rosa frío y labio ciruela suave o bálsamo rosado.';
+      return 'Maquillaje: buena cara con rubor suave y labio un punto más vivo.';
+    }
+
+    function recentIds() {
+      const cut = Date.now() - 3 * 86400000, set = new Set();
+      state.history.filter(h => h.ts >= cut).forEach(h => h.ids.forEach(id => set.add(id)));
+      return set;
+    }
+
+    function scoreItem(it, rec, ctx) {
+      let s = Math.random() * 2;
+      s += it.occ.includes(ui.occasion) ? 8 : -5;
+      if (it.weather.includes(state.weather.bucket)) s += 6;
+      if (rec.weather !== 'any' && it.weather.includes(rec.weather)) s += 3;
+      s += ctx.recent.has(it.id) ? -3 : 4;
+      const sea = SEASONS.find(x => x.id === state.profile.season) || SEASONS[0];
+      if ((it.role === 'top' || it.role === 'outer' || it.role === 'onepiece') && sea.temp !== 'comodin' && it.tone === sea.temp) s += 3;
+      const gl = state.profile.goal;
+      if (gl === 'cintura' && (it.fit === 'entallado' || it.sub === 'cinturon')) s += 3;
+      if (gl === 'pierna' && (it.cut === 'ancho' || it.style === 'largo')) s += 3;
+      if (gl === 'arriba' && (it.style === 'blazer' || it.role === 'outer')) s += 2.5;
+      if (gl === 'abajo' && it.cut === 'ancho') s += 3;
+      if (rec.color === 'acento' && it.accent === 'acento') s += 4;
+      if (rec.color === 'neutro' && it.accent === 'neutro') s += 2;
+      return s;
+    }
+
+    function pickBest(pool, rec, ctx, ex) {
+      const list = pool.filter(x => !ex.has(x.id));
+      if (!list.length) return null;
+      list.sort((a, b) => scoreItem(b, rec, ctx) - scoreItem(a, rec, ctx));
+      return list[0];
+    }
+
+    function buildLook(rec, ctx, shift) {
+      const pinned = state.items.find(x => x.id === g('pinItemSelect').value) || null;
+      const used = new Set(), pieces = [], missing = [];
+      const add = it => { if (it && !used.has(it.id)) { used.add(it.id); pieces.push(it); } };
+      if (pinned) add(pinned);
+      const rot = a => a.slice(shift).concat(a.slice(0, shift));
+      const tops = rot(state.items.filter(x => x.role === 'top'));
+      let bottoms = rot(state.items.filter(x => x.role === 'bottom'));
+      if (['ancho', 'recto', 'falda'].includes(rec.bottom)) {
+        const f = bottoms.filter(x => x.cut === rec.bottom);
+        if (f.length) bottoms = f; else missing.push(rec.bottom);
+      }
+      const ops = rot(state.items.filter(x => x.role === 'onepiece'));
+      const useOp = (pinned && pinned.role === 'onepiece') || (!pinned && (rec.bottom === 'vestido' || (ui.occasion === 'evento' && ops.length && shift % 2 === 0)));
+      if (useOp) {
+        const op = pinned && pinned.role === 'onepiece' ? pinned : pickBest(ops, rec, ctx, used);
+        if (op) add(op); else missing.push('vestido / mono');
+      } else {
+              if (!pieces.some(x => x.role === 'bottom')) {
+          const b = pickBest(bottoms, rec, ctx, used);
+          if (b) add(b); else missing.push('parte de abajo');
+        }
+        if (!pieces.some(x => x.role === 'top')) {
+          const t = pickBest(tops, rec, ctx, used);
+          if (t) add(t); else missing.push('parte de arriba');
+        }
+      }
+      const needOuter = rec.outer === 'si' || rec.outer === 'largo' || (rec.outer === 'auto' && (state.weather.bucket === 'frio' || state.weather.bucket === 'lluvia'));
+      if (needOuter && !pieces.some(x => x.role === 'outer')) {
+        let outers = state.items.filter(x => x.role === 'outer');
+        if (rec.outer === 'largo') {
+          const lo = outers.filter(x => x.style === 'largo');
+          if (lo.length) outers = lo; else missing.push('abrigo largo');
+        }
+        const o = pickBest(outers, rec, ctx, used);
+        if (o) add(o); else if (ui.occasion === 'evento') missing.push('abrigo de evento');
+      }
+      if (!pieces.some(x => x.role === 'shoes')) {
+        const sh = pickBest(state.items.filter(x => x.role === 'shoes'), rec, ctx, used);
+        if (sh) add(sh); else missing.push('calzado');
+      }
+      if (!pieces.some(x => x.role === 'bag')) add(pickBest(state.items.filter(x => x.role === 'bag'), rec, ctx, used));
+      const hasAcc = pieces.some(x => x.accent === 'acento');
+      if (!pieces.some(x => x.role === 'extra')) {
+        let exs = state.items.filter(x => x.role === 'extra');
+        if (hasAcc) {
+          const calm = exs.filter(x => x.sub !== 'pendientes_color');
+          if (calm.length) exs = calm;
+        }
+        const ex = pickBest(exs, rec, ctx, used);
+        if (ex) add(ex); else if (g('extraModeSelect').value === 'always') missing.push('detalle');
+      }
+      return { recipeName: rec.name, pieces, missing: [...new Set(missing)], makeup: makeupTip(pieces.some(x => x.accent === 'acento')) };
+          }
+          fetchWeather = async function(lat, lon, label) {
+      try {
+        const r = await fetch('https://open-meteo.com' + lat + '&longitude=' + lon + '&current=temperature_2m,precipitation&timezone=auto');
+        const j = await r.json();
+        const temp = Math.round(j.current.temperature_2m), rain = (j.current.precipitation || 0) > 0.2;
+        state.weather = { temp, rain, bucket: bucketOf(temp, rain), text: (label ? label + ' · ' : '') + temp + ' °C' + (rain ? ' · Lluvia' : '') };
+        state.profile.lat = lat; state.profile.lon = lon;
+        await saveState(); renderHeader(); generateLooks();
+      } catch { toast('No pude leer el tiempo'); }
+    };
+
+    askCity = async function() {
+      const city = prompt('Escribe tu ciudad', state.profile.city || '');
+      if (!city) return;
+      try {
+        const r = await fetch('https://open-meteo.com' + encodeURIComponent(city) + '&count=1&language=es');
+        const j = await r.json();
+        if (!j.results || !j.results.length) return toast('Ciudad no encontrada');
+        state.profile.city = j.results[0].name;
+        await fetchWeather(j.results[0].latitude, j.results[0].longitude, j.results[0].name);
+      } catch { toast('Error buscando ciudad'); }
+    };
+
+    function generateLooks() {
+      const chosen = state.recipes.find(r => r.id === g('recipeSelect').value);
+      const ctx = { recent: recentIds() };
+      ui.looks = [0, 1, 2].map(i => buildLook(chosen || state.recipes[i % state.recipes.length], ctx, i));
+      renderLooks();
+    }
+
+    function swapPiece(li, pi) {
+      const look = ui.looks[li], target = look.pieces[pi], used = new Set(look.pieces.map(x => x.id));
+      const alts = state.items.filter(x => x.role === target.role && !used.has(x.id));
+      if (!alts.length) return toast('No hay otra pieza en ese cajón');
+      look.pieces[pi] = alts[Math.floor(Math.random() * alts.length)];
+      look.makeup = makeupTip(look.pieces.some(x => x.accent === 'acento'));
+      renderLooks();
+    }
+
+    async function markWorn(li) {
+      const ids = ui.looks[li].pieces.map(x => x.id);
+      state.history.push({ ts: Date.now(), ids });
+      state.items.forEach(x => { if (ids.includes(x.id)) x.uses = (x.uses || 0) + 1; });
+      await saveState(); toast('Anotado para hoy'); renderCloset();
+    }
+
+    async function saveFav(li) {
+      const look = ui.looks[li];
+      state.favs.unshift({ id: 'f_' + Date.now(), title: look.recipeName + ' · ' + ui.occasion, ids: look.pieces.map(x => x.id) });
+      await saveState(); toast('Guardado en favoritos'); renderIdeas();
+    }
+
+    async function askAi(li) {
+      const look = ui.looks[li], sea = SEASONS.find(s => s.id === state.profile.season) || SEASONS[0];
+      const txt = 'Estación: ' + sea.label + '. Objetivo: ' + state.profile.goal + '. Clima: ' + state.weather.text + '. Ocasión: ' + ui.occasion + '. Look: ' + look.pieces.map(x => x.label + ' (' + x.accent + ', ' + x.tone + ')').join(', ') + '. ¿Qué ajustarías de proporciones, calzado o bolso sin inventar prendas?';
+      try { await navigator.clipboard.writeText(txt); } catch {}
+      toast('Pregunta copiada');
+      window.open('https://google.com', '_blank');
+    }
+
+    function renderHeader() {
+      g('weatherPill').textContent = state.weather.text;
+      g('bgLayer').style.backgroundImage = state.profile.bgData ? 'url(' + state.profile.bgData + ')' : '';
+      g('bgVeil').style.background = state.profile.bgData ? 'rgba(245,239,230,.78)' : 'rgba(245,239,230,.82)';
+    }
+
+    function renderLookControls() {
+      g('occasionRow').innerHTML = OCCASIONS.map(o => '<button type="button" class="chip ' + (ui.occasion === o.id ? 'active' : '') + '" data-occ="' + o.id + '">' + o.label + '</button>').join('');
+      g('occasionRow').querySelectorAll('button').forEach(b => b.onclick = () => { ui.occasion = b.dataset.occ; renderLookControls(); generateLooks(); });
+      const cp = g('pinItemSelect').value;
+      g('pinItemSelect').innerHTML = '<option value="">Ninguna</option>' + state.items.map(x => '<option value="' + x.id + '">' + esc(x.label) + '</option>').join('');
+      g('pinItemSelect').value = cp;
+      const cr = g('recipeSelect').value;
+      g('recipeSelect').innerHTML = '<option value="">Rotar ideas</option>' + state.recipes.map(r => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('');
+      g('recipeSelect').value = cr;
+    }
+
+    function renderLooks() {
+      if (!state.items.length) {
+        g('looksContainer').innerHTML = '<div class="card"><h3>Empieza por Armario</h3><p class="muted" style="margin:0">Mete unas 15 prendas por cajón y vuelve aquí para ver 3 combinaciones.</p></div>';
+        return;
+      }
+      g('looksContainer').innerHTML = ui.looks.map((lk, li) => (
+        '<div class="card">' +
+        '<div class="row" style="justify-content:space-between"><h3>Opción ' + (li + 1) + ' · ' + esc(lk.recipeName) + '</h3><button type="button" class="chip" data-fav="' + li + '">Favorito</button></div>' +
+        (lk.missing.length ? '<div class="muted">Falta: ' + esc(lk.missing.join(', ')) + '</div>' : '') +
+        '<div class="lookPieces">' + lk.pieces.map((p, pi) => '<div class="pieceBox" data-swap="' + li + ':' + pi + '"><img src="' + p.img + '" alt="' + esc(p.label) + '" /><span>' + esc(p.label) + '</span></div>').join('') + '</div>' +
+        '<div class="muted">Toca una pieza para cambiar solo esa.</div>' +
+        '<div class="makeupBox">' + esc(lk.makeup) + '</div>' +
+        '<div class="row" style="margin-top:10px"><button type="button" class="choco" data-worn="' + li + '" style="flex:1">Me lo pongo</button><button type="button" data-ai="' + li + '" style="flex:1">Copiar pregunta</button></div>' +
+        '</div>'
+      )).join('');
+      g('looksContainer').querySelectorAll('[data-swap]').forEach(el => el.onclick = () => { const p = el.dataset.swap.split(':').map(Number); swapPiece(p[0], p[1]); });
+      g('looksContainer').querySelectorAll('[data-worn]').forEach(el => el.onclick = () => markWorn(Number(el.dataset.worn)));
+      g('looksContainer').querySelectorAll('[data-fav]').forEach(el => el.onclick = () => saveFav(Number(el.dataset.fav)));
+      g('looksContainer').querySelectorAll('[data-ai]').forEach(el => el.onclick = () => askAi(Number(el.dataset.ai)));
+    }
+          function renderDrawers() {
+      g('drawerPicker').innerHTML = DRAWERS.map(d => '<button type="button" class="chip ' + (ui.drawer === d.id ? 'active' : '') + '" data-dr="' + d.id + '">' + d.label + '</button>').join('');
+      g('drawerPicker').querySelectorAll('button').forEach(b => b.onclick = () => { ui.drawer = b.dataset.dr; ui.sub = DRAWERS.find(x => x.id === ui.drawer).subs[0].id; renderDrawers(); });
+      const d = DRAWERS.find(x => x.id === ui.drawer) || DRAWERS[0];
+      g('subdrawerPicker').innerHTML = d.subs.map(s => '<button type="button" class="chip ' + (ui.sub === s.id ? 'active' : '') + '" data-sub="' + s.id + '">' + s.label + '</button>').join('');
+      g('subdrawerPicker').querySelectorAll('button').forEach(b => b.onclick = () => { ui.sub = b.dataset.sub; renderDrawers(); });
+      const fs = findSub(ui.drawer, ui.sub);
+      g('selectedSubLabel').textContent = fs.d.label + ' · ' + fs.s.label;
+      if (fs.s.defaultAccent) g('autoAccent').value = fs.s.defaultAccent;
+    }
+
+    function openModal(item) {
+      history.pushState({ modal: true }, '');
+      g('modalBody').innerHTML = '<h3>' + esc(item.label) + '</h3>' +
+        '<img src="' + item.img + '" class="itemImg" style="border-radius:14px;margin-bottom:10px" />' +
+        '<div class="grid2">' +
+        '<div class="field"><label>Color</label><select id="mAcc"><option value="neutro">Neutro</option><option value="acento">Golpe de color</option></select></div>' +
+        '<div class="field"><label>Tono</label><select id="mTone"><option value="comodin">Comodín</option><option value="calido">Cálido</option><option value="frio">Frío</option></select></div>' +
+        '</div>' +
+        '<div class="field"><label>Ocasiones</label><div class="row" id="mOccs">' + OCCASIONS.map(o => '<button type="button" class="chip ' + (item.occ.includes(o.id) ? 'active' : '') + '" data-mo="' + o.id + '">' + o.label + '</button>').join('') + '</div></div>' +
+        '<div class="row"><button type="button" class="primary" id="mSave" style="flex:1">Guardar</button><button type="button" id="mDel">Borrar</button></div>';
+      g('mAcc').value = item.accent; g('mTone').value = item.tone;
+      g('modalBack').classList.add('open');
+      g('mOccs').querySelectorAll('button').forEach(b => b.onclick = () => b.classList.toggle('active'));
+      g('mSave').onclick = async () => {
+        item.accent = g('mAcc').value; item.tone = g('mTone').value;
+        const occ = [...g('mOccs').querySelectorAll('.active')].map(x => x.dataset.mo);
+        if (occ.length) item.occ = occ;
+        await saveState(); g('modalBack').classList.remove('open'); renderCloset();
+      };
+      g('mDel').onclick = async () => {
+        state.items = state.items.filter(x => x.id !== item.id);
+        await saveState(); g('modalBack').classList.remove('open'); renderLookControls(); renderCloset();
+      };
+    }
+
+    function renderCloset() {
+      g('itemCount').textContent = state.items.length;
+      g('unusedFilterBtn').classList.toggle('active', ui.unusedOnly);
+      const filters = [{ id: 'all', label: 'Todo' }].concat(DRAWERS.map(d => ({ id: d.id, label: d.label })));
+      g('closetFilterRow').innerHTML = filters.map(f => '<button type="button" class="chip ' + (ui.closetFilter === f.id ? 'active' : '') + '" data-cf="' + f.id + '">' + f.label + '</button>').join('');
+      g('closetFilterRow').querySelectorAll('button').forEach(b => b.onclick = () => { ui.closetFilter = b.dataset.cf; renderCloset(); });
+      let list = state.items.slice();
+      if (ui.closetFilter !== 'all') list = list.filter(x => x.drawer === ui.closetFilter);
+      if (ui.unusedOnly) list = list.filter(x => !x.uses);
+      g('closetGrid').innerHTML = list.map(it => (
+        '<div class="itemCard" data-id="' + it.id + '">' +
+        '<img class="itemImg" src="' + it.img + '" alt="' + esc(it.label) + '" />' +
+        '<div class="itemBody"><strong style="font-size:13px">' + esc(it.label) + '</strong>' +
+        '<div class="badges"><span class="badge ' + (it.accent === 'acento' ? 'accent' : '') + '">' + (it.accent === 'acento' ? 'Golpe de color' : 'Neutro') + '</span><span class="badge">' + it.tone + '</span><span class="badge">' + (it.uses || 0) + ' usos</span></div>' +
+        '</div></div>'
+      )).join('');
+      g('closetGrid').querySelectorAll('.itemCard').forEach(c => c.onclick = () => { const it = state.items.find(x => x.id === c.dataset.id); if (it) openModal(it); });
+    }
+
+    function renderIdeas() {
+      g('recipesList').innerHTML = state.recipes.map(r => (
+        '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">' +
+        '<div><strong>' + esc(r.name) + '</strong><div class="muted">' + r.bottom + ' · ' + r.color + (r.url ? ' · <a href="' + esc(r.url) + '" target="_blank">Enlace</a>' : '') + '</div></div>' +
+        '<button type="button" class="chip" data-ur="' + r.id + '">Probar</button></div>'
+      )).join('');
+      g('recipesList').querySelectorAll('[data-ur]').forEach(b => b.onclick = () => { g('recipeSelect').value = b.dataset.ur; switchTab('look'); generateLooks(); });
+      g('favsList').innerHTML = state.favs.length ? state.favs.map(f => {
+        const names = f.ids.map(id => state.items.find(x => x.id === id)?.label).filter(Boolean).join(' + ');
+        return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>' + esc(f.title) + '</strong><div class="muted">' + esc(names || 'Prendas borradas') + '</div></div>';
+      }).join('') : '<div class="muted">Aún no has guardado favoritos.</div>';
+    }
+
+    function renderProfile() {
+      g('seasonSelect').innerHTML = SEASONS.map(s => '<option value="' + s.id + '">' + s.label + '</option>').join('');
+      g('seasonSelect').value = state.profile.season;
+      g('goalSelect').value = state.profile.goal;
+      g('seasonGuide').textContent = (SEASONS.find(s => s.id === state.profile.season) || SEASONS[0]).note;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
+      document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    }
+
+    fetchWeather = async function(lat, lon, label) {
+      try {
+        const r = await fetch('https://open-meteo.com' + lat + '&longitude=' + lon + '&current=temperature_2m,precipitation&timezone=auto');
+        const j = await r.json();
+        const temp = Math.round(j.current.temperature_2m), rain = (j.current.precipitation || 0) > 0.2;
+        state.weather = { temp, rain, bucket: bucketOf(temp, rain), text: (label ? label + ' · ' : '') + temp + ' °C' + (rain ? ' · Lluvia' : '') };
+        state.profile.lat = lat; state.profile.lon = lon;
+        await saveState(); renderHeader(); generateLooks();
+      } catch { toast('No pude leer el tiempo'); }
+    };
+
+    askCity = async function() {
+      const city = prompt('Escribe tu ciudad', state.profile.city || '');
+      if (!city) return;
+      try {
+        const r = await fetch('https://open-meteo.com' + encodeURIComponent(city) + '&count=1&language=es');
+        const j = await r.json();
+        if (!j.results || !j.results.length) return toast('Ciudad no encontrada');
+        state.profile.city = j.results[0].name;
+        await fetchWeather(j.results[0].latitude, j.results[0].longitude, j.results[0].name);
+      } catch { toast('Error buscando ciudad'); }
+    };
+
+    askAi = async function(li) {
+      const look = ui.looks[li], sea = SEASONS.find(s => s.id === state.profile.season) || SEASONS[0];
+      const txt = 'Estación: ' + sea.label + '. Objetivo: ' + state.profile.goal + '. Clima: ' + state.weather.text + '. Ocasión: ' + ui.occasion + '. Look: ' + look.pieces.map(x => x.label + ' (' + x.accent + ', ' + x.tone + ')').join(', ') + '. ¿Qué ajustarías de proporciones, calzado o bolso sin inventar prendas?';
+      try { await navigator.clipboard.writeText(txt); } catch {}
+      toast('Pregunta copiada');
+      window.open('https://google.com', '_blank');
+    };
+
+    async function init() {
+      setupIcon();
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      await openDB(); await loadState();
+      document.querySelectorAll('nav button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+      g('modalBack').onclick = e => { if (e.target === g('modalBack')) g('modalBack').classList.remove('open'); };
+      window.addEventListener('popstate', () => g('modalBack').classList.remove('open'));
+      g('gpsBtn').onclick = askGps; g('cityBtn').onclick = askCity;
+      g('genLooksBtn').onclick = generateLooks;
+      g('pinItemSelect').onchange = generateLooks;
+      g('extraModeSelect').onchange = generateLooks;
+      g('recipeSelect').onchange = generateLooks;
+      g('unusedFilterBtn').onclick = () => { ui.unusedOnly = !ui.unusedOnly; renderCloset(); };
+
+      g('photoInput').onchange = async e => {
+        const file = e.target.files[0]; if (!file) return;
+        const res = await compressAndSample(file);
+        ui.pendingPhoto = res.dataUrl;
+        const fs = findSub(ui.drawer, ui.sub);
+        g('autoAccent').value = fs.s.defaultAccent || res.accent;
+        g('autoTone').value = res.tone;
+        toast('Foto lista');
+      };
+
+      g('saveItemBtn').onclick = async () => {
+        if (!ui.pendingPhoto) return toast('Elige una foto primero');
+        const fs = findSub(ui.drawer, ui.sub);
+        const n = state.items.filter(x => x.sub === fs.s.id).length + 1;
+        state.items.unshift({
+          id: 'i_' + Date.now(), label: fs.s.label + ' #' + n, drawer: fs.d.id, sub: fs.s.id,
+          role: fs.s.role, fit: fs.s.fit || '', cut: fs.s.cut || '', style: fs.s.style || '',
+          weather: [...fs.s.w], occ: [...fs.s.occ], accent: g('autoAccent').value, tone: g('autoTone').value,
+                    uses: 0, img: ui.pendingPhoto
+        });
+        ui.pendingPhoto = ''; g('photoInput').value = '';
+        await saveState(); toast('Prenda guardada'); renderLookControls(); renderCloset();
+      };
+
+      g('addRecipeBtn').onclick = async () => {
+        const name = g('recName').value.trim(); if (!name) return toast('Ponle un nombre');
+        state.recipes.push({ id: 'r_' + Date.now(), name, url: g('recUrl').value.trim(), bottom: g('recBottom').value, outer: g('recOuter').value, color: g('recColor').value, weather: g('recWeather').value });
+        g('recName').value = ''; g('recUrl').value = '';
+        await saveState(); toast('Idea guardada'); renderLookControls(); renderIdeas();
+      };
+
+      g('packBtn').onclick = () => {
+        const days = Math.max(2, Math.min(5, Number(g('packDays').value) || 3));
+        const w = g('packWeather').value, occ = g('packOcc').value;
+        const pool = state.items.filter(x => x.weather.includes(w) && x.occ.includes(occ));
+        const pick = (role, n) => pool.filter(x => x.role === role).slice(0, n);
+        const bag = [...pick('bottom', Math.max(2, Math.ceil(days / 2))), ...pick('top', days), ...pick('outer', w === 'calor' ? 0 : 1), ...pick('shoes', 2), ...pick('bag', 1), ...pick('extra', 2)];
+        g('packResult').innerHTML = bag.length ? bag.map(x => '<span class="badge" style="margin:2px;display:inline-block">' + esc(x.label) + '</span>').join('') : '<span class="muted">Falta ropa marcada para ese clima y ocasión.</span>';
+      };
+
+      g('seasonSelect').onchange = async () => { state.profile.season = g('seasonSelect').value; await saveState(); renderProfile(); generateLooks(); };
+      g('goalSelect').onchange = async () => { state.profile.goal = g('goalSelect').value; await saveState(); generateLooks(); };
+      g('bgInput').onchange = async e => { const f = e.target.files[0]; if (!f) return; const r = await compressAndSample(f, 1200); state.profile.bgData = r.dataUrl; await saveState(); renderHeader(); toast('Fondo puesto'); };
+      g('clearBgBtn').onclick = async () => { state.profile.bgData = ''; await saveState(); renderHeader(); };
+      g('exportBtn').onclick = () => { const b = new Blob([JSON.stringify(state)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mi-armario-copia.json'; a.click(); URL.revokeObjectURL(a.href); };
+      g('importBtn').onclick = () => g('importInput').click();
+      g('importInput').onchange = async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try { state = { ...state, ...JSON.parse(await f.text()) }; await saveState(); renderHeader(); renderLookControls(); renderCloset(); renderIdeas(); renderProfile(); generateLooks(); toast('Copia cargada'); }
+        catch { toast('Archivo no válido'); }
+      };
+
+      renderHeader(); renderLookControls(); renderDrawers(); renderCloset(); renderIdeas(); renderProfile(); generateLooks();
+    }
+    init();
+  </script>
+</body>
+</html>
+
+      
